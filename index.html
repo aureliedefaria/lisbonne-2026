@@ -1,0 +1,1053 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#1a1008">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="lisbonne-logo.svg">
+  <link rel="apple-touch-icon" href="lisbonne-logo.svg">
+  <title>Lisbonne 2026 🇵🇹</title>
+  <style>
+    /* ── TOKENS ── */
+    :root {
+      --red:#C5283D; --red-dim:rgba(197,40,61,.12); --green:#1B5E20; --gold:#D4A24C;
+      --bg:#F7F4EF; --card:#fff; --text:#1a1a1a; --muted:#888; --border:#ece6dc;
+      --nav-h:64px; --safe-b:env(safe-area-inset-bottom,0px); --r:14px;
+      --shadow:0 2px 14px rgba(0,0,0,.07);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+
+    /* ── SHELL ── */
+    #app{display:flex;flex-direction:column;height:100dvh;position:relative}
+    .screens{flex:1;position:relative;overflow:hidden}
+    .screen{
+      position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+      opacity:0;transform:translateY(18px);pointer-events:none;
+      transition:opacity .22s ease-out,transform .25s ease-out;
+      padding-bottom:calc(var(--nav-h) + var(--safe-b) + 4px);
+    }
+    .screen.active{opacity:1;transform:translateY(0);pointer-events:auto}
+    .screen.exit{opacity:0;transform:translateY(-10px);transition:opacity .15s,transform .15s}
+
+    /* ── SPLASH ── */
+    #splash{
+      position:fixed;inset:0;z-index:999;
+      background:linear-gradient(160deg,#1a1008 0%,#3a1818 48%,#0d2218 100%);
+      display:flex;align-items:center;justify-content:center;
+      flex-direction:column;gap:20px;padding:40px 32px;text-align:center;color:#fff;
+      transition:opacity .4s;
+    }
+    #splash.out{opacity:0;pointer-events:none}
+    #splash.hidden{display:none}
+    #splash .sp-flag{font-size:56px;line-height:1}
+    #splash h1{font-size:clamp(28px,8vw,42px);font-weight:200;letter-spacing:.18em;text-transform:uppercase}
+    #splash p{font-size:15px;opacity:.65;line-height:1.7}
+    .sp-btn{
+      padding:15px 42px;border-radius:50px;border:1.5px solid rgba(255,255,255,.28);
+      background:rgba(255,255,255,.07);color:#fff;font-size:15.5px;font-weight:500;
+      cursor:pointer;transition:all .2s;letter-spacing:.02em;margin-top:10px;
+    }
+    .sp-btn:hover,.sp-btn:active{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)}
+
+    /* ── HEADER ── */
+    .app-header{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:12px 16px 10px;background:var(--card);border-bottom:1px solid var(--border);
+      flex-shrink:0;
+    }
+    .hdr-title{font-size:17px;font-weight:700;line-height:1.2}
+    .hdr-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+
+    /* ── BOTTOM NAV ── */
+    .bottom-nav{
+      position:fixed;bottom:0;left:0;right:0;
+      height:calc(var(--nav-h) + var(--safe-b));
+      background:var(--card);border-top:1px solid var(--border);
+      display:flex;align-items:flex-start;padding-top:6px;z-index:100;
+    }
+    .nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+        background:none;border:none;cursor:pointer;padding:3px 0;
+        color:var(--muted);font-size:10.5px;font-weight:500;transition:color .15s}
+    .nb .ico{font-size:0;line-height:1;display:block;width:26px;height:26px;transition:transform .15s}
+    .nb.active{color:var(--red)}
+    .nb.active .ico{transform:scale(1.08)}
+    .ico svg{width:24px;height:24px;stroke-width:1.8;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+
+    /* ── CARDS ── */
+    .pad{padding:14px}
+    .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-bottom:12px}
+    .card-hdr{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);padding:10px 14px;background:#fafaf8;border-bottom:1px solid var(--border)}
+    .row{display:flex;padding:11px 14px;gap:12px;border-bottom:1px solid var(--border);align-items:flex-start;cursor:pointer;transition:background .12s}
+    .row:last-child{border-bottom:none}
+    .row:active,.row.tappable:hover{background:#f8f4ee}
+    .rt{flex:0 0 56px;font-size:11.5px;color:var(--muted);padding-top:2px;font-variant-numeric:tabular-nums;line-height:1.35}
+    .rb{flex:1;min-width:0}
+    .rn{font-size:14px;font-weight:600;margin-bottom:2px;line-height:1.35}
+    .rn a{color:var(--text);text-decoration:none;border-bottom:1.5px solid var(--gold);padding-bottom:1px}
+    .rd{font-size:12px;color:var(--muted);line-height:1.45;max-height:0;overflow:hidden;opacity:0;transition:max-height .25s ease-out,opacity .2s ease-out,margin .2s}
+    .row.open .rd{max-height:600px;opacity:1;margin-top:5px}
+    .row-chev{font-size:10px;color:var(--muted);transition:transform .2s;align-self:center;margin-left:auto;flex-shrink:0}
+    .row.open .row-chev{transform:rotate(90deg)}
+    .row-arrow{font-size:18px;color:var(--muted);align-self:center;margin-left:auto;flex-shrink:0;padding:0 4px;font-weight:300}
+    .tags{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
+    .tag{font-size:9.5px;font-weight:600;padding:2px 6px;border-radius:5px;letter-spacing:.04em;text-transform:uppercase}
+    .tag-d{background:#fce8eb;color:var(--red)}
+    .tag-l{background:#fff3d9;color:#9a6100}
+    .tag-r{background:#e8f4ff;color:#1255a0}
+    .tag-b{background:#edfbf2;color:var(--green)}
+
+    /* ── HERO ── */
+    .day-hero{position:relative;height:160px;overflow:hidden;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:0 24px}
+    .day-hero .bg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+    .hero-content{position:relative;z-index:1}
+    .hero-date{font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.78;margin-bottom:6px}
+    .hero-title{font-size:24px;font-weight:700;line-height:1.18;margin-bottom:4px;letter-spacing:-.01em}
+    .hero-theme{font-size:13px;opacity:.7;font-style:italic}
+    .hero-dots{display:flex;gap:6px;justify-content:center;margin-top:14px}
+    .dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25)}
+    .dot.on{background:rgba(255,255,255,.9)}
+
+    .hero-d1{background:linear-gradient(160deg,#0d0820 0%,#1a0f2e 40%,#0d1f10 100%)}
+    .hero-d2{background:linear-gradient(155deg,#2d0008 0%,#5c1218 45%,#2a0008 100%)}
+    .hero-d3{background:linear-gradient(155deg,#001828 0%,#0a3850 45%,#1a0f08 100%)}
+    .hero-d4{background:linear-gradient(155deg,#1a0808 0%,#3a1024 45%,#180818 100%)}
+    .hero-pre{background:linear-gradient(160deg,#0a1830 0%,#1a0a2e 50%,#0a1010 100%)}
+
+    /* ── TODAY ── */
+    .today-body{padding:14px}
+    .pretrip{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:24px 20px;text-align:center;margin-bottom:12px}
+    .pretrip h2{font-size:19px;font-weight:700;margin-bottom:8px}
+    .pretrip p{font-size:14px;color:var(--muted);margin-bottom:18px;line-height:1.65}
+    .countdown{font-size:48px;font-weight:200;color:var(--red);margin:4px 0 8px;letter-spacing:-.02em}
+    .cta{display:inline-block;background:var(--red);color:#fff;padding:12px 24px;border-radius:50px;font-size:14px;font-weight:600;border:none;cursor:pointer;text-decoration:none;transition:opacity .15s}
+    .cta:active{opacity:.8}
+    .section-label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin:16px 0 8px 2px}
+
+    /* ── ITINERARY ── */
+    .day-tabs{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:40}
+    .day-tabs::-webkit-scrollbar{display:none}
+    .day-tab{flex:0 0 auto;padding:10px 15px;font-size:12.5px;font-weight:500;color:var(--muted);border:none;background:none;cursor:pointer;border-bottom:2.5px solid transparent;white-space:nowrap;transition:all .15s}
+    .day-tab.active{color:var(--red);border-bottom-color:var(--red)}
+    .day-panel{display:none;padding:0}
+    .day-panel.active{display:block}
+    .day-intro{margin-bottom:14px}
+    .day-intro h2{font-size:19px;font-weight:700;margin:6px 0 3px}
+    .day-intro p{font-size:13px;color:var(--muted);font-style:italic}
+    .pill{display:inline-block;font-size:10.5px;font-weight:700;color:var(--red);background:var(--red-dim);padding:3px 9px;border-radius:50px;letter-spacing:.06em;text-transform:uppercase}
+
+    /* ── PACKING ── */
+    .pack-hdr{background:var(--card);border-bottom:1px solid var(--border);padding:10px 14px;position:sticky;top:0;z-index:40}
+    .pack-type-tabs{display:flex;gap:8px;margin-bottom:10px}
+    .ptab{flex:1;padding:8px;border-radius:10px;border:1.5px solid var(--border);background:none;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;text-align:center}
+    .ptab.active{border-color:var(--red);background:var(--red-dim);color:var(--red)}
+    .prog-bar-wrap{display:flex;align-items:center;gap:8px}
+    .prog-bar{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+    .prog-fill{height:100%;background:var(--green);border-radius:3px;transition:width .4s ease}
+    .prog-txt{font-size:11px;color:var(--muted);white-space:nowrap;min-width:36px;text-align:right}
+    .pack-body{padding:14px}
+    .cat-label{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px 2px}
+    .cat-label:first-child{margin-top:0}
+    .pack-card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-bottom:4px}
+    .pi{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;-webkit-user-select:none;user-select:none}
+    .pi:last-child{border-bottom:none}
+    .pi:active{background:#f5f0ea}
+    .pi.checked .pi-name{text-decoration:line-through;color:var(--muted)}
+    .pi-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s}
+    .pi.checked .pi-check{background:var(--green);border-color:var(--green)}
+    .pi-tick{display:none;width:5px;height:9px;border:2px solid #fff;border-top:none;border-left:none;transform:rotate(42deg) translate(-1px,-1px)}
+    .pi.checked .pi-tick{display:block}
+    .pi-name{font-size:14px;flex:1;transition:color .2s}
+    .pi-del{width:24px;height:24px;border:none;background:none;color:var(--muted);font-size:16px;cursor:pointer;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .15s;opacity:0}
+    .pi:hover .pi-del,.pi:active .pi-del,.pi-del:focus{opacity:1}
+    .pi-del:hover{color:var(--red);background:var(--red-dim)}
+    .pi-name[contenteditable]{outline:none;border-bottom:1px dashed var(--border)}
+    .pi-name[contenteditable]:focus{border-color:var(--gold)}
+    .pi-add-wrap{display:flex;gap:8px;padding:10px 14px;align-items:center}
+    .pi-add-input{flex:1;border:1.5px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13px;background:var(--card);color:var(--text);outline:none;font-family:inherit}
+    .pi-add-input:focus{border-color:var(--gold)}
+    .pi-add-input::placeholder{color:var(--muted)}
+    .pi-add-btn{width:34px;height:34px;border-radius:50%;border:none;background:var(--green);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .1s}
+    .pi-add-btn:active{transform:scale(.92)}
+    .pi-custom{background:rgba(212,162,76,.06)}
+
+    /* ── INFO ── */
+    .info-body{padding:14px}
+    .ic{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-bottom:12px}
+    .ic-hdr{padding:14px 16px;font-size:15px;font-weight:700;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;cursor:pointer}
+    .ic-hdr .chev{margin-left:auto;color:var(--muted);font-size:13px;transition:transform .2s}
+    .ic-hdr.open .chev{transform:rotate(180deg)}
+    .ic-body{padding:14px 16px;display:none}
+    .ic-body.open{display:block}
+    .ir{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+    .ir:last-child{border-bottom:none}
+    .iv{font-weight:600;color:var(--red)}
+    .callout{border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.6;margin-bottom:8px}
+    .cb{background:#e8f4ff;color:#1255a0}
+    .cg{background:#edfbf2;color:var(--green)}
+    .cy{background:#fff8e8;color:#9a6100}
+    .phrase{padding:9px 0;border-bottom:1px solid var(--border)}
+    .phrase:last-child{border-bottom:none}
+    .phr-fr{font-weight:600;font-size:13.5px;margin-bottom:2px}
+    .phr-pt{color:var(--muted);font-style:italic;font-size:13px}
+    .phr-pr{font-size:11.5px;color:#bbb}
+
+    /* ── DETAIL SHEET ── */
+    #det-back{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;opacity:0;pointer-events:none;transition:opacity .25s}
+    #det-back.show{opacity:1;pointer-events:auto}
+    #det-sheet{
+      position:fixed;bottom:0;left:0;right:0;background:var(--card);
+      border-radius:22px 22px 0 0;max-height:82vh;overflow-y:auto;
+      z-index:301;transform:translateY(100%);
+      transition:transform .35s cubic-bezier(.32,0,.2,1);
+      padding-bottom:calc(24px + var(--safe-b));
+    }
+    #det-sheet.show{transform:translateY(0)}
+    .ds-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 0}
+    .ds-head{padding:16px 18px 0}
+    .ds-type{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+    .ds-title{font-size:20px;font-weight:700;line-height:1.2;margin-bottom:6px}
+    .ds-desc{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:14px}
+    .ds-section{padding:0 18px;margin-bottom:16px}
+    .ds-section-title{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+    .fact-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+    .fact-list li{font-size:13.5px;line-height:1.5;padding-left:16px;position:relative}
+    .fact-list li::before{content:"→";position:absolute;left:0;color:var(--red);font-size:12px;top:1px}
+    .prac-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .prac-item{background:var(--bg);border-radius:10px;padding:10px 12px}
+    .prac-label{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+    .prac-val{font-size:13.5px;font-weight:600}
+    .ds-map-btn{display:block;margin:0 18px;padding:13px;background:var(--red);color:#fff;border-radius:12px;text-align:center;font-size:14px;font-weight:600;text-decoration:none;transition:opacity .15s}
+    .ds-map-btn:active{opacity:.8}
+    .ds-photo{width:100%;height:200px;object-fit:cover;display:block;background:var(--border)}
+
+    /* ── INSTA SCREEN ── */
+    .insta-body{padding:14px}
+    .insta-section-label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin:20px 0 8px 2px}
+    .insta-section-label:first-child{margin-top:4px}
+    .insta-card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-bottom:10px}
+    .insta-card-photo{width:100%;height:170px;object-fit:cover;display:block;background:var(--border)}
+    .insta-card-body{padding:12px 14px}
+    .insta-card-name{font-size:15px;font-weight:700;margin-bottom:5px}
+    .insta-card-tip{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:8px}
+    .insta-card-meta{display:flex;flex-direction:column;gap:3px}
+    .insta-card-time{font-size:12px;color:var(--gold);font-weight:600}
+    .insta-card-tags{font-size:11.5px;color:#aaa}
+    .insta-empty{padding:18px;text-align:center;font-size:13px;color:var(--muted);font-style:italic;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);border:1.5px dashed var(--border)}
+
+    /* ── PLACEHOLDER (J22) ── */
+    .placeholder-card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:24px 20px;text-align:center;border:1.5px dashed var(--border)}
+    .placeholder-card h3{font-size:15px;font-weight:700;margin-bottom:8px}
+    .placeholder-card p{font-size:13px;color:var(--muted);line-height:1.6}
+  </style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <svg width="120" height="100" viewBox="0 0 200 180" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="gr" cx="40%" cy="35%"><stop offset="0%" stop-color="#e84050"/><stop offset="100%" stop-color="#C5283D"/></radialGradient>
+      <radialGradient id="gg" cx="40%" cy="35%"><stop offset="0%" stop-color="#3d7a48"/><stop offset="100%" stop-color="#1B5E20"/></radialGradient>
+      <radialGradient id="go" cx="40%" cy="35%"><stop offset="0%" stop-color="#e6b65a"/><stop offset="100%" stop-color="#D4A24C"/></radialGradient>
+    </defs>
+    <line x1="100" y1="32" x2="62"  y2="96" stroke="rgba(255,255,255,.3)" stroke-width="1.4"/>
+    <line x1="100" y1="32" x2="138" y2="96" stroke="rgba(255,255,255,.3)" stroke-width="1.4"/>
+    <line x1="62"  y1="96" x2="138" y2="96" stroke="rgba(255,255,255,.3)" stroke-width="1.4"/>
+    <circle cx="100" cy="32" r="14" fill="url(#gr)"/>
+    <circle cx="62"  cy="96" r="14" fill="url(#gg)"/>
+    <circle cx="138" cy="96" r="14" fill="url(#go)"/>
+  </svg>
+  <h1>Lisbonne</h1>
+  <p>20 → 23 juin 2026<br>En solo 🇵🇹</p>
+  <button class="sp-btn" onclick="dismissSplash()">Allons-y</button>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header class="app-header">
+    <div>
+      <div class="hdr-title" id="hdr-title">Lisbonne 🇵🇹</div>
+      <div class="hdr-sub" id="hdr-sub">20 → 23 juin 2026</div>
+    </div>
+  </header>
+
+  <div class="screens">
+    <div class="screen active" id="screen-today"></div>
+    <div class="screen" id="screen-itinerary"></div>
+    <div class="screen" id="screen-packing"></div>
+    <div class="screen" id="screen-insta"></div>
+    <div class="screen" id="screen-info"></div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nb active" id="nb-today" onclick="goTo('today')">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12 L12 3 L21 12 M5 10 V20 H19 V10"/></svg></span>
+      <span>Aujourd'hui</span>
+    </button>
+    <button class="nb" id="nb-itinerary" onclick="goTo('itinerary')">
+      <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 9 H20 M9 3 V7 M15 3 V7"/></svg></span>
+      <span>Itinéraire</span>
+    </button>
+    <button class="nb" id="nb-packing" onclick="goTo('packing')">
+      <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7 V4 H15 V7 M4 12 H20"/></svg></span>
+      <span>Valise</span>
+    </button>
+    <button class="nb" id="nb-insta" onclick="goTo('insta')">
+      <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></span>
+      <span>Insta</span>
+    </button>
+    <button class="nb" id="nb-info" onclick="goTo('info')">
+      <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8 V8.01 M12 11 V16"/></svg></span>
+      <span>Infos</span>
+    </button>
+  </nav>
+</div>
+
+<!-- DETAIL SHEET -->
+<div id="det-back" onclick="closeDetail()"></div>
+<div id="det-sheet">
+  <div id="det-content"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DETAILS
+// ═══════════════════════════════════════════════
+const DETAILS = {
+  'Rock in Rio Lisboa':{
+    type:'festival',
+    desc:"Festival au Parque Tejo. Billet déjà acheté · ouverture 14:00 · Linkin Park au programme.",
+    facts:[
+      "Site : Parque Tejo (zone Oriente / Parque das Nações)",
+      "Depuis Alfama : Uber direct le plus simple",
+      "Alternative : métro ligne rouge → Oriente puis shuttle dédié",
+      "Retour : prévoir Uber/Bolt si tard · bouchons garantis à la sortie"
+    ],
+    practical:{prix:'Billet acheté ✅', duree:'14:00 → tard', acces:'Uber Alfama OU métro+shuttle Oriente', tip:'Bouteille interdite, achat sur place'},
+    map:"https://maps.google.com/?q=Parque+Tejo+Lisboa"
+  },
+  'Airbnb · Beco dos Loios':{
+    type:'logement',
+    desc:"Beco dos Loios 12, Lisbon 1100-310. Quartier d'Alfama, à deux pas du Castelo et des miradouros est.",
+    facts:[
+      "Check-in : dimanche 21 juin à partir de 15:00",
+      "Check-out : mardi 23 juin avant 11:00",
+      "Bagages déposables avant 15:00 le 21",
+      "Quartier piétonnier · ruelles pavées · prévoir chaussures plates"
+    ],
+    practical:{checkin:'21 juin · 15:00', checkout:'23 juin · 11:00', quartier:'Alfama', tip:'Demander code de la porte avant arrivée'},
+    map:"https://maps.google.com/?q=Beco+dos+Loios+12+Lisbon"
+  },
+  'Train Porto → Lisbonne':{
+    type:'transport',
+    desc:"AP 130 · Alfa Pendular · départ Porto Campanhã 06:40 → Lisboa Santa Apolónia 09:30.",
+    facts:[
+      "Réveil 5h00 à Porto · départ chez la cousine vers 5h45 pour Campanhã",
+      "Réservation à faire dès que possible sur cp.pt — places limitées",
+      "Départ Porto Campanhã (PAS Porto São Bento)",
+      "Arrivée Santa Apolónia : 10 min à pied jusqu'à l'Airbnb Beco dos Loios"
+    ],
+    practical:{train:'AP 130', depart:'06:40 Porto Campanhã', arrivee:'09:30 Santa Apolónia', site:'cp.pt'},
+    map:"https://www.cp.pt"
+  },
+  'Train Lisbonne → Porto':{
+    type:'transport',
+    desc:"Départ 07:00 Lisboa Oriente → arrivée 09:50 Porto Campanhã. Marge confortable pour le vol 12:55.",
+    facts:[
+      "Sac prêt depuis la veille · réveil 5h30",
+      "Check-out Airbnb avant 7h",
+      "Lisboa Oriente plus pratique que Santa Apolónia pour ce train",
+      "Métro ligne violette Campanhã → aéroport · ~30 min"
+    ],
+    practical:{depart:'07:00 Lisboa Oriente', arrivee:'09:50 Porto Campanhã', deadline:'Vol 12:55', site:'cp.pt'},
+    map:"https://www.cp.pt"
+  }
+};
+
+// ═══════════════════════════════════════════════
+// DAYS
+// ═══════════════════════════════════════════════
+const DAYS=[
+ {num:1,date:'2026-06-20',
+  tab:'✈️ Sam 20',
+  title:'Vol Orly → Porto',
+  theme:"Après-midi libre · nuit chez la cousine",heroClass:'hero-d1',
+  sections:[
+   {title:'Journée',rows:[
+    {t:'11:10',n:'Arrivée Porto',d:'Vol Orly → Porto · récup bagages',l:null,tags:['r']},
+    {t:'Aprèm',n:'Au choix selon humeur',d:'Grand-mère ou balade libre dans Porto',l:null},
+    {t:'Soir',n:'Soirée chez la cousine',d:'Hébergement Porto · récup tranquille avant le départ tôt',l:null},
+    {t:'Nuit',n:'Coucher tôt',d:'Réveil 5h le 21 · sac prêt avant de dormir',l:null},
+   ]},
+  ]},
+ {num:2,date:'2026-06-21',
+  tab:'🎤 Dim 21',
+  title:'Train + Rock in Rio',
+  theme:"Arrivée Lisbonne · Linkin Park",heroClass:'hero-d2',
+  sections:[
+   {title:'Matin',rows:[
+    {t:'06:40',n:'Train Porto Campanhã → Lisboa Santa Apolónia',d:'AP 130 · Alfa Pendular · ~2h50',l:'https://www.cp.pt',tags:['r'],det:'Train Porto → Lisbonne'},
+    {t:'09:30',n:'Arrivée Santa Apolónia',d:'10 min à pied jusqu\'à l\'Airbnb · dépose bagages',l:'https://maps.google.com/?q=Beco+dos+Loios+12+Lisbon',det:'Airbnb · Beco dos Loios'},
+    {t:'10:00',n:'Petit-déj padaria',d:'Café com leite + torrada · assise tranquille dans le quartier',l:null,tags:['l']},
+    {t:'10:30',n:'Balade tranquille Alfama',d:'Repérage pour le vlog du lendemain · pas de pression',l:null},
+    {t:'12:00',n:'Déjeuner léger',d:'Quartier Alfama · à choisir sur place',l:null,tags:['l']},
+   ]},
+   {title:'Après-midi & soir',rows:[
+    {t:'13:30',n:'Départ Rock in Rio',d:'Parque Tejo · Uber depuis Alfama OU métro + shuttle depuis Oriente',l:'https://maps.google.com/?q=Parque+Tejo+Lisboa',det:'Rock in Rio Lisboa'},
+    {t:'14:00',n:'Festival',d:'Linkin Park au programme 🎸',l:null},
+    {t:'Tard',n:'Retour Airbnb',d:'Uber/Bolt ou métro selon l\'heure',l:null},
+   ]},
+  ]},
+ {num:3,date:'2026-06-22',
+  tab:'📸 Lun 22',
+  title:'Lisbonne à pied',
+  theme:"Miradouros · Belém · Reel",heroClass:'hero-d3',
+  sections:[
+   {title:'Matin · Mouraria & miradouros',rows:[
+    {t:'09:00',n:'Petit-déj padaria locale',d:'Café com leite + torrada',l:null,tags:['l']},
+    {t:'09:45',n:'Escadinhas de São Cristóvão',d:'Mouraria · fresques fado · quasi pas de touristes le matin',l:'https://maps.google.com/?q=Escadinhas+de+S%C3%A3o+Crist%C3%B3v%C3%A3o+Lisboa'},
+    {t:'10:15',n:'Miradouro das Portas do Sol',d:'Vue large sur les toits et le Tage · 🎬 ouverture du Reel',l:'https://maps.google.com/?q=Miradouro+das+Portas+do+Sol'},
+    {t:'10:45',n:'Miradouro da Graça',d:'Vue sur le Castelo São Jorge · plus calme',l:'https://maps.google.com/?q=Miradouro+da+Graça'},
+    {t:'11:10',n:'Miradouro da Senhora do Monte',d:'Panorama le plus large de Lisbonne · 🎬 shot fort du Reel',l:'https://maps.google.com/?q=Miradouro+da+Senhora+do+Monte'},
+    {t:'11:40',n:'Redescente libre dans Alfama',d:'Sans GPS · 3 spots à ne pas manquer : Rua do Vigário (façade azulejos bleus), Largo de São Miguel (orangers, locaux), Beco do Carneiro (ruelle ultra-étroite)',l:null},
+   ]},
+   {title:'Midi · déjeuner',rows:[
+    {t:'12:30',n:'Zé da Mouraria',d:'Polvo ou arroz de pato · midi seulement, lun-sam · cash bienvenu',l:'https://maps.google.com/?q=Z%C3%A9+da+Mouraria',tags:['l']},
+   ]},
+   {title:'Après-midi · Belém',rows:[
+    {t:'13:30',n:'Tram 15E vers Belém',d:'Depuis Praça do Comércio · fenêtre gauche pour le Tage',l:'https://maps.google.com/?q=Pra%C3%A7a+do+Com%C3%A9rcio+Lisboa'},
+    {t:'14:10',n:'Padrão dos Descobrimentos',d:'Rose des vents en mosaïque au sol · contre-plongée depuis le pied',l:'https://maps.google.com/?q=Padr%C3%A3o+dos+Descobrimentos'},
+    {t:'14:40',n:'Tour de Belém (extérieur)',d:'Descendre sur les rochers au ras de l\'eau',l:'https://maps.google.com/?q=Torre+de+Bel%C3%A9m'},
+    {t:'15:20',n:'Mosteiro dos Jerónimos (façade)',d:'Plan large depuis le jardin · détails sculptés en plan serré',l:'https://maps.google.com/?q=Mosteiro+dos+Jer%C3%B3nimos'},
+    {t:'16:15',n:'LX Factory',d:'Librairie Ler Devagar incontournable · pause café ou verre',l:'https://maps.google.com/?q=LX+Factory+Lisboa'},
+    {t:'17:30',n:'Bonus si avance · Jardim do Torel',d:'Jardin suspendu · lumière dorée · très local',l:'https://maps.google.com/?q=Jardim+do+Torel'},
+   ]},
+   {title:'Soir · au choix selon énergie',rows:[
+    {t:'Option A',n:'Damas (Graça) — énergie haute',d:'5 min à pied de l\'Airbnb · cash only · pica-pau ou crevettes à l\'ail',l:'https://maps.google.com/?q=Damas+Gra%C3%A7a+Lisboa',tags:['d']},
+    {t:'Option B',n:'Tasca locale Alfama — énergie basse',d:'Pas d\'enseigne lumineuse, pas de menu plastifié · demande le prato do dia',l:null,tags:['d']},
+   ]},
+  ]},
+ {num:4,date:'2026-06-23',
+  tab:'🥲 Mar 23',
+  title:'Départ',
+  theme:"Lisbonne → Porto → Paris",heroClass:'hero-d4',
+  sections:[
+   {title:'Matin',rows:[
+    {t:'Avant 7h',n:'Check-out Airbnb',d:'Sac prêt depuis la veille · réveil 5h30',l:null},
+    {t:'07:00',n:'Train Lisboa Oriente → Porto Campanhã',d:'~2h50 · arrivée 09:50',l:'https://www.cp.pt',tags:['r'],det:'Train Lisbonne → Porto'},
+    {t:'09:50',n:'Arrivée Porto Campanhã',d:'Métro ligne violette → aéroport · ~30 min',l:null},
+    {t:'12:55',n:'Vol Porto → Paris',d:'Décollage Porto OPO',l:null,tags:['r']},
+   ]},
+  ]},
+];
+
+// ═══════════════════════════════════════════════
+// SVG HERO ILLUSTRATIONS
+// ═══════════════════════════════════════════════
+const SVGS = {
+  hero_d1: `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+    ${[...Array(20)].map((_,i)=>`<circle cx="${20+i*20+Math.sin(i*2.3)*8}" cy="${10+Math.cos(i*1.7)*12}" r="${0.8+Math.sin(i)*0.5}" fill="white" opacity="${0.3+Math.random()*0.4}"/>`).join('')}
+    <path d="M0 130 Q60 124 120 128 Q180 132 240 126 Q300 120 360 124 Q390 122 400 124 L400 200 L0 200Z" fill="rgba(255,255,255,0.06)"/>
+    <path d="M50 110 Q80 80 100 70 Q140 50 180 60 Q200 40 220 50 Q260 35 300 55 Q330 70 360 90 L400 110 L400 200 L0 200Z" fill="rgba(255,255,255,0.04)"/>
+    <ellipse cx="320" cy="48" rx="14" ry="14" fill="rgba(255,220,160,0.18)"/>
+    <ellipse cx="320" cy="48" rx="8" ry="8" fill="rgba(255,220,160,0.22)"/>
+    <path d="M120 95 L130 85 L160 85 L155 100 Z" fill="rgba(255,255,255,0.12)"/>
+  </svg>`,
+  hero_d2: `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+    <defs><radialGradient id="g2l" cx="50%" cy="50%"><stop offset="0%" stop-color="rgba(255,80,100,0.3)"/><stop offset="100%" stop-color="rgba(255,30,60,0)"/></radialGradient></defs>
+    <ellipse cx="200" cy="110" rx="160" ry="90" fill="url(#g2l)"/>
+    ${[...Array(40)].map((_,i)=>`<circle cx="${10+(i%10)*40+Math.sin(i*1.7)*8}" cy="${130+Math.floor(i/10)*16+Math.cos(i)*4}" r="${1.2+Math.sin(i)*0.4}" fill="rgba(255,255,255,${0.15+Math.random()*0.25})"/>`).join('')}
+    <path d="M50 80 L80 50 L100 65 L120 45 L150 70 L180 50 L210 75 L240 55 L270 70 L300 50 L330 65 L360 45 L380 60" stroke="rgba(255,255,255,0.4)" fill="none" stroke-width="1.5"/>
+    <rect x="180" y="78" width="40" height="6" rx="3" fill="rgba(255,255,255,0.4)"/>
+    <rect x="170" y="68" width="60" height="4" rx="2" fill="rgba(255,255,255,0.25)"/>
+  </svg>`,
+  hero_d3: `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="g3l" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(255,200,120,0.2)"/><stop offset="100%" stop-color="rgba(80,160,200,0.15)"/></linearGradient></defs>
+    <rect width="400" height="200" fill="url(#g3l)"/>
+    ${[60,90,130,170,210,250,290,330].map((x,i)=>{const h=40+[35,55,40,65,50,45,60,38][i];const w=[18,22,16,24,20,18,22,16][i];const c=['rgba(255,255,255,0.15)','rgba(255,180,140,0.18)','rgba(180,200,220,0.16)'][i%3];return `<rect x="${x-w/2}" y="${150-h}" width="${w}" height="${h}" rx="1" fill="${c}"/><path d="M${x-w/2} ${150-h} L${x} ${150-h-12} L${x+w/2} ${150-h}Z" fill="rgba(180,80,60,0.25)"/><rect x="${x-w/2+3}" y="${150-h+8}" width="3" height="4" fill="rgba(255,255,255,0.3)"/><rect x="${x-w/2+w-6}" y="${150-h+8}" width="3" height="4" fill="rgba(255,255,255,0.3)"/>`}).join('')}
+    <path d="M0 150 L400 150 L400 200 L0 200Z" fill="rgba(80,140,180,0.18)"/>
+    <path d="M0 162 Q100 158 200 162 Q300 166 400 160" stroke="rgba(255,255,255,0.18)" fill="none" stroke-width="1"/>
+  </svg>`,
+  hero_d4: `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+    <defs><radialGradient id="g4l" cx="30%" cy="40%"><stop offset="0%" stop-color="rgba(255,180,80,0.25)"/><stop offset="100%" stop-color="rgba(200,80,60,0)"/></radialGradient></defs>
+    <ellipse cx="120" cy="80" rx="100" ry="70" fill="url(#g4l)"/>
+    <path d="M250 75 L290 70 L310 80 L290 90 L250 85 Z" fill="rgba(255,255,255,0.22)"/>
+    <path d="M255 80 L280 70 L282 76 Z" fill="rgba(255,255,255,0.16)"/>
+    <path d="M255 80 L280 90 L282 84 Z" fill="rgba(255,255,255,0.16)"/>
+    <path d="M20 155 Q60 148 100 152 Q140 156 180 150 Q220 144 260 148 Q300 152 380 145" stroke="rgba(255,255,255,0.14)" fill="none" stroke-width="1"/>
+    ${[50,85,120,160,200,240,280,320,360].map((x,i)=>`<rect x="${x}" y="${145-[15,22,18,25,20,18,22,16,20][i]}" width="4" height="${[15,22,18,25,20,18,22,16,20][i]}" rx="1" fill="rgba(255,255,255,0.12)"/>`).join('')}
+  </svg>`,
+};
+
+// ═══════════════════════════════════════════════
+// PACKING
+// ═══════════════════════════════════════════════
+const C={
+  clothes:'Vêtements',
+  toiletries:'Toilette',
+  fest:'Festival',
+  tech:'Tech',
+  docs:'Documents',
+  extras:'Extras',
+};
+const PACKING={
+  must:[
+    {id:'tshirts',cat:C.clothes,label:'T-shirts légers'},
+    {id:'shorts',cat:C.clothes,label:'Shorts / jupes'},
+    {id:'robe',cat:C.clothes,label:'Robe légère'},
+    {id:'veste',cat:C.clothes,label:'Veste légère (soirée)'},
+    {id:'shoes',cat:C.clothes,label:'Chaussures de marche confortables'},
+    {id:'sandales',cat:C.clothes,label:'Sandales / tongs'},
+    {id:'maillot',cat:C.clothes,label:'Maillot de bain'},
+    {id:'linge',cat:C.clothes,label:'Sous-vêtements + chaussettes'},
+    {id:'casquette',cat:C.clothes,label:'Casquette ou chapeau'},
+    {id:'lunettes',cat:C.extras,label:'Lunettes de soleil'},
+    {id:'tenuefest',cat:C.fest,label:'Tenue Rock in Rio (confort + fun)'},
+    {id:'sacleger',cat:C.fest,label:'Sac léger pour le festival'},
+    {id:'bouchons',cat:C.fest,label:'Bouchons d\'oreilles'},
+    {id:'toothbrush',cat:C.toiletries,label:'Brosse à dents & dentifrice'},
+    {id:'shampoo',cat:C.toiletries,label:'Shampoing & gel douche'},
+    {id:'creme',cat:C.toiletries,label:'Crème hydratante'},
+    {id:'solaire',cat:C.toiletries,label:'Crème solaire (haut indice)'},
+    {id:'deodorant',cat:C.toiletries,label:'Déodorant'},
+    {id:'brush',cat:C.toiletries,label:'Brosse à cheveux'},
+    {id:'phone',cat:C.tech,label:'Téléphone + chargeur'},
+    {id:'battery',cat:C.tech,label:'Batterie portable'},
+    {id:'adaptateur',cat:C.tech,label:'Adaptateur (PT = même prise FR ✅)'},
+    {id:'carte',cat:C.docs,label:'Carte d\'identité'},
+    {id:'vol',cat:C.docs,label:'Confirmations vol + train'},
+    {id:'rir',cat:C.docs,label:'Billet Rock in Rio'},
+    {id:'cb',cat:C.docs,label:'Carte bancaire + cash'},
+    {id:'backpack',cat:C.extras,label:'Petit sac à dos'},
+    {id:'meds',cat:C.extras,label:'Médicaments'},
+    {id:'bottle',cat:C.extras,label:'Gourde réutilisable'},
+  ],
+  nice:[
+    {id:'ipad',cat:C.tech,label:'iPad / liseuse'},
+    {id:'earphones',cat:C.tech,label:'Écouteurs'},
+    {id:'gimbal',cat:C.tech,label:'Stabilisateur Reel (si tu en as un)'},
+    {id:'snacks',cat:C.extras,label:'Snacks / barres'},
+    {id:'carnet',cat:C.extras,label:'Carnet & stylo'},
+    {id:'masquesb',cat:C.extras,label:'Masques de beauté'},
+    {id:'rasoir',cat:C.toiletries,label:'Rasoir'},
+    {id:'makeup',cat:C.toiletries,label:'Maquillage'},
+    {id:'parfum',cat:C.toiletries,label:'Parfum (mini)'},
+  ]
+};
+
+// ═══════════════════════════════════════════════
+// INSTA INSPO — spots du parcours J22
+// ═══════════════════════════════════════════════
+const INSTA_SECTIONS = [
+  {title:'🎬 Le Reel — séquence Mouraria & miradouros', items:[
+    {name:'Escadinhas de São Cristóvão', tip:'Fresques fado · arrivée 9h45 · quasi pas de touristes', time:'09:45'},
+    {name:'Miradouro das Portas do Sol', tip:'Vue large toits + Tage · OUVERTURE du Reel', time:'10:15'},
+    {name:'Miradouro da Graça', tip:'Castelo São Jorge en fond · plus calme', time:'10:45'},
+    {name:'Miradouro da Senhora do Monte', tip:'Panorama le plus large · SHOT FORT', time:'11:10'},
+  ]},
+  {title:'Alfama sans GPS', items:[
+    {name:'Rua do Vigário', tip:'Façade azulejos bleus · plan serré'},
+    {name:'Largo de São Miguel', tip:'Orangers, locaux · vie de quartier'},
+    {name:'Beco do Carneiro', tip:'Ruelle ultra-étroite · cadrage vertical parfait'},
+  ]},
+  {title:'Belém · après-midi', items:[
+    {name:'Padrão dos Descobrimentos', tip:'Rose des vents en mosaïque au sol · contre-plongée depuis le pied', time:'14:10'},
+    {name:'Tour de Belém', tip:'Descendre sur les rochers au ras de l\'eau', time:'14:40'},
+    {name:'Mosteiro dos Jerónimos', tip:'Plan large depuis le jardin + détails sculptés serrés', time:'15:20'},
+    {name:'LX Factory · Ler Devagar', tip:'Librairie incontournable', time:'16:15'},
+  ]},
+  {title:'Bonus lumière dorée', items:[
+    {name:'Jardim do Torel', tip:'Jardin suspendu · très local · timing 17:30 si avance', time:'~17:30'},
+  ]},
+  {title:'Tram 15E', items:[
+    {name:'Vers Belém depuis Praça do Comércio', tip:'Fenêtre gauche pour le Tage · plan en mouvement', time:'13:30'},
+  ]},
+  {title:'Rock in Rio', items:[
+    {name:'Parque Tejo', tip:'Plans crowd / scène · vérifier les règles photo du festival', time:'21/06 · 14:00+'},
+  ]},
+];
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let currentScreen='today', currentPackSection='must', currentDayIdx=0;
+
+function getTripStatus(){
+  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const s=new Date(2026,5,20),e=new Date(2026,5,23);
+  if(today<s)return'before'; if(today>e)return'after'; return'during';
+}
+function getTodayIdx(){
+  // Comparaison par composants (évite le piège UTC vs local quand on parse 'YYYY-MM-DD')
+  const now=new Date();
+  const y=now.getFullYear(), m=now.getMonth(), dd=now.getDate();
+  return DAYS.findIndex(d=>{
+    const [yr,mo,da]=d.date.split('-').map(Number);
+    return yr===y && (mo-1)===m && da===dd;
+  });
+}
+function getDaysLeft(){
+  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return Math.round((new Date(2026,5,20)-today)/(864e5));
+}
+
+// ═══════════════════════════════════════════════
+// SPLASH
+// ═══════════════════════════════════════════════
+function dismissSplash(){
+  const sp=document.getElementById('splash');
+  sp.classList.add('out');
+  setTimeout(()=>sp.classList.add('hidden'),420);
+  try{localStorage.setItem('lis26_seen','1');}catch(e){}
+}
+function initSplash(){
+  try{
+    if(localStorage.getItem('lis26_seen')==='1'){
+      document.getElementById('splash').classList.add('hidden');
+    }
+  }catch(e){}
+}
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function goTo(screen){
+  if(screen===currentScreen)return;
+  const old=document.getElementById('screen-'+currentScreen);
+  const next=document.getElementById('screen-'+screen);
+  old.classList.add('exit');
+  old.classList.remove('active');
+  setTimeout(()=>{
+    old.classList.remove('exit');
+    next.classList.add('active');
+    next.scrollTo(0,0);
+  },160);
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('nb-'+screen).classList.add('active');
+  currentScreen=screen;
+  updateHeader();
+}
+function updateHeader(){
+  const titles={today:'Lisbonne 🇵🇹',itinerary:'Itinéraire',packing:'Valise',insta:'Insta Inspo',info:'Infos pratiques'};
+  const subs={today:'20 → 23 juin 2026',itinerary:'4 jours · 2 nuits Lisbonne',packing:'Checklist',insta:'Repérage Reel + photos',info:'Transport · Phrases · Airbnb'};
+  document.getElementById('hdr-title').textContent=titles[currentScreen]||'Lisbonne 🇵🇹';
+  document.getElementById('hdr-sub').textContent=subs[currentScreen]||'';
+}
+
+// ═══════════════════════════════════════════════
+// ROW RENDER
+// ═══════════════════════════════════════════════
+const TAGMAP={d:'tag-d',l:'tag-l',b:'tag-b',r:'tag-r'};
+const TAGLBL={d:'Dîner',l:'Déj',b:'Bain',r:'Résa'};
+function toggleRow(el,e){
+  if(e.target.closest('a')||e.target.closest('.row-arrow'))return;
+  el.classList.toggle('open');
+}
+function renderRow(row){
+  const tags=(row.tags||[]).map(k=>`<span class="tag ${TAGMAP[k]}">${TAGLBL[k]}</span>`).join('');
+  const tagSpan=tags?`<span class="tags">${tags}</span>`:'';
+  const detArrow=row.det?`<span class="row-arrow" onclick="event.stopPropagation();openDetail('${row.det.replace(/'/g,"\\'")}')" title="Détails">›</span>`:'';
+  const name=row.l?`<a href="${row.l}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${row.n}</a>${tagSpan}`:`${row.n}${tagSpan}`;
+  const detail=row.d?`<div class="rd">${row.d}</div>`:'';
+  const hasContent=!!row.d;
+  const chevron=hasContent?`<span class="row-chev">▸</span>`:'';
+  return `<div class="row" onclick="toggleRow(this,event)"><div class="rt">${row.t}</div><div class="rb"><div class="rn">${name}</div>${detail}</div>${chevron}${detArrow}</div>`;
+}
+function renderDayCards(day){
+  if(day.placeholder){
+    return day.sections.map(sec=>{
+      if(!sec.rows||!sec.rows.length){
+        return `<div class="card"><div class="card-hdr">${sec.title}</div><div style="padding:18px 14px;text-align:center;font-size:13px;color:var(--muted);font-style:italic">— Espace réservé pour le parcours à pied —<br><span style="font-size:11.5px">Quartiers · miradouros · spots Reel<br>à compléter</span></div></div>`;
+      }
+      return `<div class="card"><div class="card-hdr">${sec.title}</div>${sec.rows.map(r=>renderRow(r)).join('')}</div>`;
+    }).join('');
+  }
+  return day.sections.map(sec=>{
+    return `<div class="card"><div class="card-hdr">${sec.title}</div>${sec.rows.map(r=>renderRow(r)).join('')}</div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+// HERO
+// ═══════════════════════════════════════════════
+function renderHero(day,dots){
+  const svg=SVGS['hero_'+day.heroClass]||'';
+  const dotsHtml=dots?`<div class="hero-dots">${DAYS.map((_,i)=>`<div class="dot${i<=getTodayIdx()?'  on':''}"></div>`).join('')}</div>`:'';
+  const dateLabel=day.tab.replace(/\S+ /,'').trim();
+  return `<div class="day-hero ${day.heroClass}">
+    <svg class="bg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">${svg}</svg>
+    <div class="hero-content">
+      <div class="hero-date">${dateLabel} — Jour ${day.num}</div>
+      <div class="hero-title">${day.title}</div>
+      <div class="hero-theme">${day.theme}</div>
+      ${dotsHtml}
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// TODAY
+// ═══════════════════════════════════════════════
+function renderToday(){
+  const el=document.getElementById('screen-today');
+  const status=getTripStatus();
+  if(status==='before'){
+    const d=getDaysLeft();
+    const unit=d>1?'jours':'jour';
+    el.innerHTML=`<div class="day-hero hero-pre">
+      <svg class="bg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
+        ${[...Array(28)].map((_,i)=>`<circle cx="${10+i*14+Math.sin(i*2)*5}" cy="${8+Math.cos(i*1.8)*10}" r="${0.7+Math.sin(i)*0.4}" fill="white" opacity="${0.2+Math.sin(i*0.7)*0.2}"/>`).join('')}
+        <path d="M160 100 L200 70 L240 100 L230 100 L230 150 L170 150 L170 100Z" fill="rgba(255,255,255,0.1)"/>
+        <rect x="185" y="120" width="30" height="30" fill="rgba(255,255,255,0.06)"/>
+        <path d="M160 100 L200 82 L240 100" stroke="rgba(255,255,255,0.15)" fill="none" stroke-width="1.5"/>
+      </svg>
+      <div class="hero-content">
+        <div class="hero-date">Lisbonne · 20 juin 2026</div>
+        <div class="hero-title">On y est presque ✈️</div>
+        <div class="hero-theme">Préparer la valise, réserver les trains</div>
+      </div>
+    </div>
+    <div class="today-body">
+      <div class="pretrip">
+        <h2>Plus que</h2>
+        <div class="countdown">${d}<span style="font-size:20px;opacity:.5"> ${unit}</span></div>
+        <p>Le voyage commence le <strong>samedi 20 juin</strong>.<br>Ta valise est prête ?</p>
+        <button class="cta" onclick="goTo('packing')">Voir ma checklist 🎒</button>
+      </div>
+      <div class="section-label">Aperçu du voyage</div>
+      ${DAYS.map((day,i)=>{
+        const emoji=day.tab.split(' ')[0];
+        const dateStr=day.tab.split(' ').slice(1).join(' ');
+        return`<div class="card" style="cursor:pointer" onclick="goTo('itinerary');setDayTab(${i})">
+          <div class="row"><div class="rt" style="flex:0 0 34px;font-size:18px">${emoji}</div>
+          <div class="rb"><div class="rn">${dateStr} — ${day.title}</div>
+          <div class="rd">${day.theme}</div></div><span class="row-arrow">›</span></div>
+        </div>`;
+      }).join('')}
+    </div>`;
+    return;
+  }
+  if(status==='after'){
+    el.innerHTML=`<div class="day-hero hero-d4"><div class="hero-content">
+      <div class="hero-date">Lisbonne · juin 2026</div>
+      <div class="hero-title">C'était bon 🥲</div>
+      <div class="hero-theme">Garde les Reels au chaud</div>
+    </div></div>
+    <div class="today-body">
+      <div class="pretrip">
+        <h2>C'était bon 🥲</h2><p>Garde les Reels au chaud.</p>
+        <button class="cta" onclick="goTo('itinerary')">Revoir l'itinéraire 📅</button>
+      </div>
+    </div>`;
+    return;
+  }
+  const idx=getTodayIdx(); if(idx<0)return;
+  const day=DAYS[idx];
+  el.innerHTML=`${renderHero(day,true)}<div class="today-body">${renderDayCards(day)}</div>`;
+}
+
+// ═══════════════════════════════════════════════
+// ITINERARY
+// ═══════════════════════════════════════════════
+function renderItinerary(){
+  const el=document.getElementById('screen-itinerary');
+  const tabs=DAYS.map((d,i)=>`<button class="day-tab${i===0?' active':''}" id="dtab-${i}" onclick="setDayTab(${i})">${d.tab}</button>`).join('');
+  const panels=DAYS.map((d,i)=>`
+    <div class="day-panel${i===0?' active':''}" id="dpanel-${i}">
+      ${renderHero(d,false)}
+      <div style="padding:14px">
+        <div class="day-intro"><span class="pill">Jour ${d.num}</span>
+        <h2>${d.title}</h2><p>${d.theme}</p></div>
+        ${renderDayCards(d)}
+      </div>
+    </div>`).join('');
+  el.innerHTML=`<div class="day-tabs">${tabs}</div><div>${panels}</div>`;
+}
+function setDayTab(i){
+  document.querySelectorAll('.day-tab').forEach((t,j)=>t.classList.toggle('active',j===i));
+  document.querySelectorAll('.day-panel').forEach((p,j)=>p.classList.toggle('active',j===i));
+  document.getElementById('screen-itinerary').scrollTo(0,0);
+}
+
+// ═══════════════════════════════════════════════
+// PACKING
+// ═══════════════════════════════════════════════
+function pkKey(id){return`lis26_${currentPackSection}_${id}`}
+function isChk(id){try{return localStorage.getItem(pkKey(id))==='1'}catch(e){return false}}
+function togglePk(id,e){
+  if(e)e.stopPropagation();
+  try{
+    const k=pkKey(id),v=localStorage.getItem(k)==='1'?'0':'1';
+    localStorage.setItem(k,v);
+    const el=document.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    if(el){el.classList.toggle('checked',v==='1');updatePackProgress();}
+  }catch(e){}
+}
+function customKey(){return`lis26_${currentPackSection}_custom`}
+function getCustomItems(){try{return JSON.parse(localStorage.getItem(customKey()))||[];}catch(e){return[];}}
+function saveCustomItems(arr){try{localStorage.setItem(customKey(),JSON.stringify(arr));}catch(e){}}
+function addCustomItem(label){
+  if(!label.trim())return;
+  const items=getCustomItems();
+  const id='cust_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  items.push({id,cat:'Perso',label:label.trim()});
+  saveCustomItems(items);
+  renderPacking();
+}
+function deletePackItem(id,e){
+  if(e)e.stopPropagation();
+  const items=getCustomItems().filter(x=>x.id!==id);
+  saveCustomItems(items);
+  try{localStorage.removeItem(pkKey(id));}catch(e){}
+  renderPacking();
+}
+function editPackItem(id,newLabel){
+  const items=getCustomItems();
+  const item=items.find(x=>x.id===id);
+  if(item){item.label=newLabel.trim();saveCustomItems(items);}
+}
+function getAllPackItems(){
+  const base=PACKING[currentPackSection]||[];
+  const custom=getCustomItems();
+  return [...base,...custom.map(c=>({id:c.id,cat:c.cat||'Perso',label:c.label,custom:true}))];
+}
+function updatePackProgress(){
+  const items=getAllPackItems();
+  const cnt=items.filter(x=>isChk(x.id)).length;
+  const pf=document.getElementById('prog-fill');
+  const pt=document.getElementById('prog-txt');
+  if(pf)pf.style.width=Math.round(cnt/items.length*100)+'%';
+  if(pt)pt.textContent=`${cnt} / ${items.length}`;
+}
+function renderPacking(){
+  const el=document.getElementById('screen-packing');
+  const allItems=getAllPackItems();
+  const byCat={};
+  allItems.forEach(x=>{(byCat[x.cat]=byCat[x.cat]||[]).push(x);});
+  el.innerHTML=`
+    <div class="pack-hdr">
+      <div class="pack-type-tabs">
+        <button class="ptab${currentPackSection==='must'?' active':''}" onclick="switchPackSection('must')">✅ Must have</button>
+        <button class="ptab${currentPackSection==='nice'?' active':''}" onclick="switchPackSection('nice')">✨ Nice to have</button>
+      </div>
+      <div class="prog-bar-wrap">
+        <div class="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
+        <span class="prog-txt" id="prog-txt"></span>
+      </div>
+    </div>
+    <div class="pack-body">
+      ${Object.entries(byCat).map(([cat,items])=>`
+        <div class="cat-label">${cat}</div>
+        <div class="pack-card">
+          ${items.map(x=>{
+            const isCustom=!!x.custom;
+            return `<div class="pi${isChk(x.id)?' checked':''}${isCustom?' pi-custom':''}" data-id="${x.id}">
+              <div class="pi-check" onclick="togglePk('${x.id}',event)"><div class="pi-tick"></div></div>
+              <div class="pi-name"${isCustom?` contenteditable="true" onblur="editPackItem('${x.id}',this.textContent)"`:` onclick="togglePk('${x.id}',event)"`}>${x.label}</div>
+              ${isCustom?`<button class="pi-del" onclick="deletePackItem('${x.id}',event)" title="Supprimer">✕</button>`:''}
+            </div>`;
+          }).join('')}
+        </div>`).join('')}
+      <div class="pack-card" style="margin-top:8px">
+        <div class="pi-add-wrap">
+          <input class="pi-add-input" id="pack-add-input" placeholder="Ajouter un item…" onkeydown="if(event.key==='Enter'){document.getElementById('pack-add-btn').click();event.preventDefault();}">
+          <button class="pi-add-btn" id="pack-add-btn" onclick="addCustomItem(document.getElementById('pack-add-input').value)">+</button>
+        </div>
+      </div>
+    </div>`;
+  updatePackProgress();
+}
+function switchPackSection(s){currentPackSection=s;renderPacking();}
+
+// ═══════════════════════════════════════════════
+// INFO
+// ═══════════════════════════════════════════════
+function renderInfo(){
+  document.getElementById('screen-info').innerHTML=`<div class="info-body">
+    <div class="ic"><div class="ic-hdr open" onclick="toggleIc(this)">🚌 Transport <span class="chev">▾</span></div>
+    <div class="ic-body open">
+      <div class="callout cg">🚇 <strong>Lisbonne · Pass Carris/Metro 24h : 6,80€</strong><br>Métro + bus + tram + funiculaires illimités.</div>
+      <div style="font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin:12px 0 4px">Trajets clés</div>
+      <div class="ir"><span>Train Porto ↔ Lisbonne (A/R)</span><span class="iv">~50–70€</span></div>
+      <div class="ir"><span>Métro depuis Santa Apolónia</span><span class="iv">1,80€</span></div>
+      <div class="ir"><span>Aller Rock in Rio (métro Bela Vista)</span><span class="iv">1,80€</span></div>
+      <div class="ir"><span>Retour aéroport Porto (métro)</span><span class="iv">2,30€</span></div>
+      <div class="callout cb" style="margin-top:10px">📱 Apps utiles : <strong>Bolt / Uber</strong> (VTC fiables) · <strong>Citymapper</strong> (transports Lisbonne)</div>
+    </div></div>
+
+    <div class="ic"><div class="ic-hdr" onclick="toggleIc(this)">🏠 Airbnb <span class="chev">▾</span></div>
+    <div class="ic-body">
+      <div class="ir"><span>Adresse</span><span class="iv">Beco dos Loios 12</span></div>
+      <div class="ir"><span>Code postal</span><span class="iv">1100-310 Lisbon</span></div>
+      <div class="ir"><span>Quartier</span><span class="iv">Alfama</span></div>
+      <div class="ir"><span>Check-in</span><span class="iv">Dim 21 · 15:00</span></div>
+      <div class="ir"><span>Check-out</span><span class="iv">Mar 23 · 11:00</span></div>
+      <div class="callout cy" style="margin-top:10px">⚠️ Bagages déposables avant 15:00 le 21 — vérifier avec l'hôte</div>
+    </div></div>
+
+    <div class="ic"><div class="ic-hdr" onclick="toggleIc(this)">📞 Réservations à faire <span class="chev">▾</span></div>
+    <div class="ic-body">
+      <div class="callout cy" style="margin-bottom:10px">⚠️ À caler dès que possible.</div>
+      <div class="ir"><span>Train AP 130 (21/06 · 06:40)</span><span class="iv">cp.pt</span></div>
+      <div class="ir"><span>Train Lisboa Oriente (23/06 · 07:00)</span><span class="iv">cp.pt</span></div>
+      <div class="ir"><span>Vol Orly → Porto (20/06 · arr. 11:10)</span><span class="iv">✅</span></div>
+      <div class="ir"><span>Vol Porto → Paris (23/06 · 12:55)</span><span class="iv">✅</span></div>
+      <div class="ir"><span>Rock in Rio (21/06)</span><span class="iv">Billet ✅</span></div>
+    </div></div>
+
+    <div class="ic"><div class="ic-hdr" onclick="toggleIc(this)">💶 Budget estimé <span class="chev">▾</span></div>
+    <div class="ic-body">
+      <div class="ir"><span>Trains Porto-Lisbonne A/R</span><span class="iv">~50–70€</span></div>
+      <div class="ir"><span>Transports Lisbonne (2 jours)</span><span class="iv">~14€</span></div>
+      <div class="ir"><span>Repas (2,5 jours)</span><span class="iv">~80–120€</span></div>
+      <div class="ir"><span>Café / pastéis / extras</span><span class="iv">~30–50€</span></div>
+      <div class="ir"><span style="font-weight:700">Total sur place</span><span class="iv" style="font-size:17px">~175–255€</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px">* Hors vols · Airbnb · billet RiR</div>
+    </div></div>
+
+    <div class="ic"><div class="ic-hdr" onclick="toggleIc(this)">🇵🇹 Quelques mots de portugais <span class="chev">▾</span></div>
+    <div class="ic-body">
+      <div class="callout cb" style="margin-bottom:10px">Lisbonne se dit <strong>Lisboa</strong> (lij-bo-a)</div>
+      ${[['Bonjour','Olá','o-la'],['Bonsoir','Boa noite','bo-a noïte'],['S\'il vous plaît','Por favor','pour fa-vor'],['Merci','Obrigada','obri-ga-da'],['Excusez-moi','Com licença','kom li-sen-sa'],['Combien ?','Quanto custa?','kouan-tou kouchta'],['L\'addition','A conta, por favor','a kon-ta'],['Toilettes','Casa de banho','ka-za de ba-gnou'],['Je ne comprends pas','Não entendo','naoun en-ten-dou'],['Très bon','Muito bom','moui-tou bom'],['Santé !','Saúde!','sa-ou-de']].map(([fr,pt,pr])=>`<div class="phrase"><div class="phr-fr">${fr}</div><div class="phr-pt">${pt}</div><div class="phr-pr">${pr}</div></div>`).join('')}
+    </div></div>
+
+    <div class="ic"><div class="ic-hdr" onclick="toggleIc(this)">🎯 Priorités du séjour <span class="chev">▾</span></div>
+    <div class="ic-body">
+      <div class="ir"><span>Rock in Rio (21)</span><span class="iv">P0</span></div>
+      <div class="ir"><span>Lisbonne à pied (22)</span><span class="iv">P0</span></div>
+      <div class="ir"><span>Reel Insta lumière dorée</span><span class="iv">P1</span></div>
+      <div class="ir"><span>Miradouros · façades · azulejos</span><span class="iv">P1</span></div>
+      <div class="ir"><span>Pastel de nata · café tranquille</span><span class="iv">P2</span></div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:8px;font-style:italic">Pas de musées · pas de circuits payants · budget raisonnable</div>
+    </div></div>
+
+    <div class="ic"><div class="ic-hdr" onclick="toggleIc(this)">📞 Numéros utiles <span class="chev">▾</span></div>
+    <div class="ic-body">
+      <div class="ir"><span>Urgences (Europe)</span><span class="iv">112</span></div>
+      <div class="ir"><span>Police touristique LX</span><span class="iv">213 421 634</span></div>
+      <div class="ir"><span>Ambassade FR Lisbonne</span><span class="iv">213 939 100</span></div>
+    </div></div>
+  </div>`;
+}
+function toggleIc(hdr){
+  hdr.classList.toggle('open');
+  hdr.nextElementSibling.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════
+// DETAIL SHEET
+// ═══════════════════════════════════════════════
+function openDetail(key){
+  const d=DETAILS[key]; if(!d)return;
+  const back=document.getElementById('det-back');
+  const sheet=document.getElementById('det-sheet');
+  const typeLabels={festival:'Festival',logement:'Logement',transport:'Transport',landmark:'Monument',baths:'Bains',cafe:'Café',market:'Marché',memorial:'Mémorial',viewpoint:'Miradouro'};
+  let html=`<div class="ds-handle"></div>
+  <div class="ds-head">
+    <div class="ds-type">${typeLabels[d.type]||d.type}</div>
+    <div class="ds-title">${key}</div>
+    <div class="ds-desc">${d.desc}</div>
+  </div>`;
+  if(d.facts){
+    html+=`<div class="ds-section"><div class="ds-section-title">À retenir</div>
+    <ul class="fact-list">${d.facts.map(f=>`<li>${f}</li>`).join('')}</ul></div>`;
+  }
+  if(d.practical){
+    const labels={prix:'Prix',duree:'Durée',horaires:'Horaires',type:'Type',tip:'Astuce',acces:'Accès',checkin:'Check-in',checkout:'Check-out',quartier:'Quartier',site:'Site',deadline:'Deadline'};
+    html+=`<div class="ds-section"><div class="ds-section-title">Pratique</div>
+    <div class="prac-grid">${Object.entries(d.practical).map(([k,v])=>`<div class="prac-item"><div class="prac-label">${labels[k]||k}</div><div class="prac-val">${v}</div></div>`).join('')}</div></div>`;
+  }
+  if(d.map){
+    html+=`<a href="${d.map}" target="_blank" class="ds-map-btn">Voir sur la carte →</a>`;
+  }
+  document.getElementById('det-content').innerHTML=html;
+  back.classList.add('show');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>sheet.classList.add('show')));
+}
+function closeDetail(){
+  document.getElementById('det-back').classList.remove('show');
+  document.getElementById('det-sheet').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════
+// INSTA
+// ═══════════════════════════════════════════════
+function renderInsta(){
+  const el=document.getElementById('screen-insta');
+  let html=`<div class="day-hero hero-pre">
+    <svg class="bg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
+      ${[...Array(30)].map((_,i)=>`<circle cx="${5+i*13+Math.sin(i*2.1)*7}" cy="${10+Math.cos(i*1.6)*12}" r="${0.6+Math.sin(i)*0.5}" fill="white" opacity="${(0.1+Math.abs(Math.sin(i*0.8))*0.2).toFixed(2)}"/>`).join('')}
+      <circle cx="200" cy="95" r="42" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+      <circle cx="200" cy="95" r="27" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+      <rect x="172" y="67" width="56" height="56" rx="14" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+      <circle cx="227" cy="79" r="4" fill="rgba(255,255,255,0.5)"/>
+      <circle cx="200" cy="95" r="16" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+    </svg>
+    <div class="hero-content">
+      <div class="hero-date">Lisbonne · juin 2026</div>
+      <div class="hero-title">Insta Inspo</div>
+      <div class="hero-theme">Repérage Reel & photos</div>
+    </div>
+  </div>
+  <div class="insta-body">`;
+
+  INSTA_SECTIONS.forEach(group=>{
+    html+=`<div class="insta-section-label">${group.title}</div>`;
+    group.items.forEach(item=>{
+      html+=`<div class="insta-card"><div class="insta-card-body">
+        <div class="insta-card-name">${item.name}</div>
+        <div class="insta-card-tip">${item.tip}</div>
+        ${item.time?`<div class="insta-card-meta"><div class="insta-card-time">⏰ ${item.time}</div></div>`:''}
+      </div></div>`;
+    });
+  });
+
+  html+=`<div style="margin-top:20px;padding:14px;font-size:12px;color:var(--muted);text-align:center;font-style:italic;line-height:1.6">Coucher de soleil en juin à Lisbonne ≈ 21:10 — option dîner-Reel si l'énergie suit.</div>`;
+  html+=`</div>`;
+  el.innerHTML=html;
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+function renderAll(){
+  renderToday();
+  renderItinerary();
+  renderPacking();
+  renderInsta();
+  renderInfo();
+  updateHeader();
+}
+initSplash();
+renderAll();
+
+// Re-render Today si la date change (app laissée ouverte plusieurs jours)
+let _lastRenderedDay=new Date().toDateString();
+function refreshIfDayChanged(){
+  const now=new Date().toDateString();
+  if(now!==_lastRenderedDay){
+    _lastRenderedDay=now;
+    renderToday();
+  }
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refreshIfDayChanged(); });
+window.addEventListener('focus',refreshIfDayChanged);
+
+// ═══════════════════════════════════════════════
+// SERVICE WORKER
+// ═══════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('SW registered:', reg.scope))
+      .catch(err => console.log('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>
